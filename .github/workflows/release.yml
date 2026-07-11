@@ -1,0 +1,38 @@
+name: Release
+
+# Publishes a GitHub release with the plugin artifacts whenever a version
+# tag is pushed. Obsidian convention: the tag is the bare semver, matching
+# manifest.json's version exactly (no "v" prefix) — BRAT and the community
+# directory both rely on that.
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify tag matches manifest version
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          MANIFEST=$(node -p "require('./manifest.json').version")
+          test "$TAG" = "$MANIFEST" || { echo "Tag $TAG != manifest.json version $MANIFEST"; exit 1; }
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Create release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          gh release create "$TAG" --title "$TAG" --generate-notes main.js manifest.json
