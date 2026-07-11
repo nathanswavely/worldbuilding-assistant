@@ -38,6 +38,7 @@ export function buildProposalInputSchema(categoryNames: string[]): Record<string
             content: { type: "string" },
           },
           required: ["heading", "content"],
+          additionalProperties: false,
         },
       },
       developmentQuestions: {
@@ -48,6 +49,8 @@ export function buildProposalInputSchema(categoryNames: string[]): Record<string
       },
     },
     required: ["category", "title", "tags", "sections", "developmentQuestions"],
+    // Required for the provider's strict tool-use mode.
+    additionalProperties: false,
   };
 }
 
