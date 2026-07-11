@@ -1,0 +1,10 @@
+{
+  "id": "worldbuilding-assistant",
+  "name": "Worldbuilding Assistant",
+  "version": "0.1.0",
+  "minAppVersion": "1.11.4",
+  "description": "Organize worldbuilding notes with AI: classify captures, propose filing, and restructure into templates without inventing lore.",
+  "author": "Nathan Swavely",
+  "authorUrl": "https://swavelycreative.com",
+  "isDesktopOnly": false
+}

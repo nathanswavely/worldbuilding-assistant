@@ -1,0 +1,26 @@
+{
+  "name": "worldbuilding-assistant",
+  "version": "0.1.0",
+  "description": "Obsidian plugin that non-creatively organizes worldbuilding notes: classifies Captures, proposes filing, restructures into Templates without inventing lore.",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "build": "node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "dev:install": "node scripts/dev-install.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "version": "node scripts/version-bump.mjs && git add manifest.json versions.json"
+  },
+  "keywords": [],
+  "author": "Nathan Swavely",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "esbuild": "^0.28.1",
+    "obsidian": "^1.13.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.10"
+  }
+}
