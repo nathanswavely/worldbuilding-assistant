@@ -39,10 +39,3 @@ system prompt carries it — keep both intact.
   main.js + manifest.json to `C:\Users\natha\Obsidian\plugin-test\...`).
 - Versioning: `npm version patch|minor|major` keeps manifest.json and
   versions.json in sync via scripts/version-bump.mjs.
-
-## Machine quirk
-
-`C:\Users\natha\.npmrc` contains `os = "linux"`, which makes npm skip
-Windows native binaries (rolldown for vitest, TS 7's native compiler). If
-installs produce "Cannot find native binding" errors, run installs with the
-override: `npm_config_os=win32 npm install`.
