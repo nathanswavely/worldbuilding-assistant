@@ -1,7 +1,6 @@
 import { PluginSettingTab, SecretComponent, Setting, type App } from "obsidian";
 import type { Category } from "../core/types";
 import { DEFAULT_ANTHROPIC_MODEL } from "../providers/anthropic";
-import { setAnthropicApiKey } from "./secrets";
 import type WorldbuildingAssistantPlugin from "../main";
 
 /** Non-secret config only — the API key lives in Obsidian's secret storage. */
@@ -9,6 +8,8 @@ export interface WASettings {
   inboxFolder: string;
   stagingFolder: string;
   archiveFolder: string;
+  /** ID of the keychain secret holding the API key — the ID is not a secret. */
+  apiKeySecretId: string;
   model: string;
   categories: Category[];
 }
@@ -17,6 +18,7 @@ export const DEFAULT_SETTINGS: WASettings = {
   inboxFolder: "Inbox",
   stagingFolder: "Staging",
   archiveFolder: "Archive",
+  apiKeySecretId: "",
   model: DEFAULT_ANTHROPIC_MODEL,
   categories: [
     { name: "Character", folder: "World/Characters", templatePath: "Templates/Character.md" },
@@ -70,11 +72,17 @@ export class WASettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Anthropic API key")
-      .setDesc("Stored in the system keychain, never in plugin data.")
+      .setDesc(
+        "Pick or create the keychain secret holding your API key. " +
+          "The key stays in the system keychain, never in plugin data.",
+      )
       .addComponent((el) =>
-        new SecretComponent(this.app, el).onChange((value) => {
-          setAnthropicApiKey(this.app, value.trim());
-        }),
+        new SecretComponent(this.app, el)
+          .setValue(settings.apiKeySecretId)
+          .onChange(async (secretId) => {
+            settings.apiKeySecretId = secretId;
+            await this.plugin.saveSettings();
+          }),
       );
 
     new Setting(containerEl)

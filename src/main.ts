@@ -22,9 +22,11 @@ export default class WorldbuildingAssistantPlugin extends Plugin {
   buildAnalyzer(): Analyzer {
     return new AnthropicAnalyzer({
       getApiKey: async () => {
-        const key = getAnthropicApiKey(this.app);
+        const key = getAnthropicApiKey(this.app, this.settings.apiKeySecretId);
         if (!key) {
-          throw new Error("No Anthropic API key set — add one in the plugin settings.");
+          throw new Error(
+            "No Anthropic API key configured — pick or create one in the plugin settings.",
+          );
         }
         return key;
       },
