@@ -2,6 +2,7 @@ import { Plugin, requestUrl } from "obsidian";
 import type { Analyzer } from "./core/analyzer";
 import { analyzeInbox } from "./adapters/analyze";
 import { registerCommands } from "./adapters/commands";
+import { registerProtocolHandler } from "./adapters/protocol";
 import { getAnthropicApiKey } from "./adapters/secrets";
 import { DEFAULT_SETTINGS, WASettingTab, type WASettings } from "./adapters/settings";
 import { AnthropicAnalyzer, type HttpPost } from "./providers/anthropic";
@@ -13,6 +14,7 @@ export default class WorldbuildingAssistantPlugin extends Plugin {
     await this.loadSettings();
     this.addSettingTab(new WASettingTab(this.app, this));
     registerCommands(this);
+    registerProtocolHandler(this);
     // The ribbon click is "start triage": analyze the whole Inbox.
     this.addRibbonIcon("inbox", "Analyze inbox", () => void analyzeInbox(this));
   }

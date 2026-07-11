@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseProposalNote } from "./frontmatter";
-import { renderProposal } from "./render";
+import { renderProposal, REVIEW_ACTIONS_LINE, stripReviewActions } from "./render";
 import type { ProposalDraft } from "./types";
 
 const DRAFT: ProposalDraft = {
@@ -48,5 +48,22 @@ describe("renderProposal", () => {
 
   it("ends with a single trailing newline", () => {
     expect(renderProposal(DRAFT, SOURCE)).toMatch(/[^\n]\n$/);
+  });
+
+  it("starts the body with the review-actions line", () => {
+    const parsed = parseProposalNote(renderProposal(DRAFT, SOURCE));
+    expect(parsed!.body.startsWith(REVIEW_ACTIONS_LINE)).toBe(true);
+  });
+});
+
+describe("stripReviewActions", () => {
+  it("removes the actions line and its trailing blank from a rendered proposal", () => {
+    const stripped = stripReviewActions(renderProposal(DRAFT, SOURCE));
+    expect(stripped).not.toContain("obsidian://worldbuilding-assistant");
+    expect(parseProposalNote(stripped)!.body.startsWith("## Overview")).toBe(true);
+  });
+
+  it("leaves documents without an actions line untouched", () => {
+    expect(stripReviewActions("## Overview\n\nText.\n")).toBe("## Overview\n\nText.\n");
   });
 });

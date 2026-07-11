@@ -6,6 +6,7 @@
 import { Notice, type TFile } from "obsidian";
 import { archivePath, deriveDestinationPath, findCategory, inboxPath } from "../core/filing";
 import { parseProposalNote, stripProposalKeys } from "../core/frontmatter";
+import { stripReviewActions } from "../core/render";
 import type WorldbuildingAssistantPlugin from "../main";
 import { deleteProposal, fileProposal, markdownFilesIn, moveCapture } from "./vault";
 
@@ -34,7 +35,7 @@ export async function approveProposal(
   // changes where it's filed.
   const resolvedCtime = file.stat.ctime;
   const destination = deriveDestinationPath(category, file.basename);
-  await app.vault.modify(file, stripProposalKeys(content));
+  await app.vault.modify(file, stripProposalKeys(stripReviewActions(content)));
   await fileProposal(app, file, destination);
 
   const archived = await moveCapture(
