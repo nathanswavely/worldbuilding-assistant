@@ -44,8 +44,21 @@ export function stagingPath(stagingFolder: string, title: string): string {
   return joinPath(stagingFolder, `${sanitizeFileName(title)}.md`);
 }
 
-/** Where a Capture goes once its Proposal is resolved. */
+function captureBaseName(capturePath: string): string {
+  return capturePath.slice(capturePath.lastIndexOf("/") + 1);
+}
+
+/** Where a Capture waits while its Proposals are in Staging (ADR-0003). */
+export function pendingPath(pendingFolder: string, capturePath: string): string {
+  return joinPath(pendingFolder, captureBaseName(capturePath));
+}
+
+/** Where a rejected Proposal's Capture returns to. */
+export function inboxPath(inboxFolder: string, capturePath: string): string {
+  return joinPath(inboxFolder, captureBaseName(capturePath));
+}
+
+/** Where a Capture goes once every Proposal is resolved. */
 export function archivePath(archiveFolder: string, capturePath: string): string {
-  const baseName = capturePath.slice(capturePath.lastIndexOf("/") + 1);
-  return joinPath(archiveFolder, baseName);
+  return joinPath(archiveFolder, captureBaseName(capturePath));
 }

@@ -1,36 +1,35 @@
 /**
- * The three workflow commands: Analyze (Capture → staged Proposal),
- * Approve (Proposal → Category folder, Capture → Archive), Reject
- * (Proposal deleted, Capture stays).
+ * Command registration. Gates are location-based (location is identity):
+ * analyze needs an Inbox file, approve/reject need a Staging file.
  */
-import { Notice, TFile, type App } from "obsidian";
-import { parseProposalNote, stripProposalKeys } from "../core/frontmatter";
-import { archivePath, deriveDestinationPath, findCategory, stagingPath } from "../core/filing";
-import { renderProposal } from "../core/render";
+import type { TFile } from "obsidian";
 import type WorldbuildingAssistantPlugin from "../main";
-import {
-  archiveCapture,
-  deleteProposal,
-  fileProposal,
-  isInFolder,
-  loadTemplates,
-  readCapture,
-  writeProposal,
-} from "./vault";
+import { analyzeInbox, analyzeSingle } from "./analyze";
+import { showError } from "./notices";
+import { approveProposal, openNextProposal, rejectProposal } from "./review";
+import { isInFolder, markdownFilesIn } from "./vault";
 
 export function registerCommands(plugin: WorldbuildingAssistantPlugin): void {
-  const inInbox = (file: TFile | null): file is TFile =>
-    file !== null && file.extension === "md" && isInFolder(file.path, plugin.settings.inboxFolder);
-  const inStaging = (file: TFile | null): file is TFile =>
-    file !== null && file.extension === "md" && isInFolder(file.path, plugin.settings.stagingFolder);
+  const inFolder = (file: TFile | null, folder: string): file is TFile =>
+    file !== null && file.extension === "md" && isInFolder(file.path, folder);
 
   plugin.addCommand({
     id: "analyze-capture",
     name: "Analyze capture",
     checkCallback: (checking) => {
       const file = plugin.app.workspace.getActiveFile();
-      if (!inInbox(file)) return false;
-      if (!checking) void analyzeCapture(plugin, file);
+      if (!inFolder(file, plugin.settings.inboxFolder)) return false;
+      if (!checking) void analyzeSingle(plugin, file);
+      return true;
+    },
+  });
+
+  plugin.addCommand({
+    id: "analyze-inbox",
+    name: "Analyze inbox",
+    checkCallback: (checking) => {
+      if (markdownFilesIn(plugin.app, plugin.settings.inboxFolder).length === 0) return false;
+      if (!checking) void analyzeInbox(plugin);
       return true;
     },
   });
@@ -40,8 +39,8 @@ export function registerCommands(plugin: WorldbuildingAssistantPlugin): void {
     name: "Approve proposal",
     checkCallback: (checking) => {
       const file = plugin.app.workspace.getActiveFile();
-      if (!inStaging(file)) return false;
-      if (!checking) void approveProposal(plugin, file);
+      if (!inFolder(file, plugin.settings.stagingFolder)) return false;
+      if (!checking) void approveProposal(plugin, file).catch((e) => showError("Approve failed", e));
       return true;
     },
   });
@@ -51,96 +50,19 @@ export function registerCommands(plugin: WorldbuildingAssistantPlugin): void {
     name: "Reject proposal",
     checkCallback: (checking) => {
       const file = plugin.app.workspace.getActiveFile();
-      if (!inStaging(file)) return false;
-      if (!checking) void rejectProposal(plugin, file);
+      if (!inFolder(file, plugin.settings.stagingFolder)) return false;
+      if (!checking) void rejectProposal(plugin, file).catch((e) => showError("Reject failed", e));
       return true;
     },
   });
-}
 
-async function analyzeCapture(plugin: WorldbuildingAssistantPlugin, file: TFile): Promise<void> {
-  const { app, settings } = plugin;
-  try {
-    const capture = await readCapture(app, file);
-    const templates = await loadTemplates(app, settings.categories);
-    const analyzer = plugin.buildAnalyzer();
-
-    const notice = new Notice("Analyzing capture…", 0);
-    let draft;
-    try {
-      draft = await analyzer.analyze(capture, { categories: settings.categories, templates });
-    } finally {
-      notice.hide();
-    }
-
-    const content = renderProposal(draft, capture.path);
-    const proposal = await writeProposal(
-      app,
-      stagingPath(settings.stagingFolder, draft.title),
-      content,
-    );
-    await app.workspace.getLeaf().openFile(proposal);
-    new Notice(`Proposal staged: ${proposal.path}`);
-  } catch (error) {
-    showError("Analyze failed", error);
-  }
-}
-
-async function approveProposal(plugin: WorldbuildingAssistantPlugin, file: TFile): Promise<void> {
-  const { app, settings } = plugin;
-  try {
-    const content = await app.vault.read(file);
-    const parsed = parseProposalNote(content);
-    if (!parsed) {
-      new Notice("This file is not a Proposal (missing proposal frontmatter).");
-      return;
-    }
-
-    const category = findCategory(parsed.frontmatter.category, settings.categories);
-    if (!category) {
-      new Notice(
-        `Unknown category "${parsed.frontmatter.category}" — edit the wba-category ` +
-          "frontmatter to one of your configured categories.",
-      );
-      return;
-    }
-
-    // The staged file's name is the note title — renaming it during review
-    // changes where it's filed.
-    const destination = deriveDestinationPath(category, file.basename);
-    await app.vault.modify(file, stripProposalKeys(content));
-    await fileProposal(app, file, destination);
-
-    const archived = await archiveCapture(
-      app,
-      parsed.frontmatter.source,
-      archivePath(settings.archiveFolder, parsed.frontmatter.source),
-    );
-    if (!archived) {
-      new Notice(`Source capture "${parsed.frontmatter.source}" was not found; nothing archived.`);
-    }
-    new Notice(`Approved: filed to ${destination}`);
-  } catch (error) {
-    showError("Approve failed", error);
-  }
-}
-
-async function rejectProposal(plugin: WorldbuildingAssistantPlugin, file: TFile): Promise<void> {
-  try {
-    const parsed = parseProposalNote(await plugin.app.vault.read(file));
-    if (!parsed) {
-      new Notice("This file is not a Proposal (missing proposal frontmatter).");
-      return;
-    }
-    await deleteProposal(plugin.app, file);
-    new Notice("Proposal rejected. The Capture remains in the Inbox.");
-  } catch (error) {
-    showError("Reject failed", error);
-  }
-}
-
-function showError(prefix: string, error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`[worldbuilding-assistant] ${prefix}:`, error);
-  new Notice(`${prefix}: ${message}`, 10000);
+  plugin.addCommand({
+    id: "next-proposal",
+    name: "Next proposal",
+    checkCallback: (checking) => {
+      if (markdownFilesIn(plugin.app, plugin.settings.stagingFolder).length === 0) return false;
+      if (!checking) void openNextProposal(plugin).catch((e) => showError("Navigation failed", e));
+      return true;
+    },
+  });
 }

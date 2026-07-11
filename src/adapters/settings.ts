@@ -6,6 +6,7 @@ import type WorldbuildingAssistantPlugin from "../main";
 /** Non-secret config only — the API key lives in Obsidian's secret storage. */
 export interface WASettings {
   inboxFolder: string;
+  pendingFolder: string;
   stagingFolder: string;
   archiveFolder: string;
   /** ID of the keychain secret holding the API key — the ID is not a secret. */
@@ -16,6 +17,7 @@ export interface WASettings {
 
 export const DEFAULT_SETTINGS: WASettings = {
   inboxFolder: "Inbox",
+  pendingFolder: "Pending",
   stagingFolder: "Staging",
   archiveFolder: "Archive",
   apiKeySecretId: "",
@@ -56,6 +58,12 @@ export class WASettingTab extends PluginSettingTab {
       "Markdown files here are Captures.",
       () => settings.inboxFolder,
       (v) => (settings.inboxFolder = v),
+    );
+    folderSetting(
+      "Pending folder",
+      "Where Captures wait while their Proposals are reviewed.",
+      () => settings.pendingFolder,
+      (v) => (settings.pendingFolder = v),
     );
     folderSetting(
       "Staging folder",

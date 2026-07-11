@@ -3,6 +3,8 @@ import {
   archivePath,
   deriveDestinationPath,
   findCategory,
+  inboxPath,
+  pendingPath,
   sanitizeFileName,
   stagingPath,
 } from "./filing";
@@ -73,6 +75,22 @@ describe("deriveDestinationPath", () => {
 describe("stagingPath", () => {
   it("places the proposal in the staging folder", () => {
     expect(stagingPath("Staging", "Mara Dragon Rider")).toBe("Staging/Mara Dragon Rider.md");
+  });
+});
+
+describe("pendingPath", () => {
+  it("keeps the capture's file name under the pending folder", () => {
+    expect(pendingPath("Pending", "Inbox/dragon rider idea.md")).toBe(
+      "Pending/dragon rider idea.md",
+    );
+  });
+});
+
+describe("inboxPath", () => {
+  it("returns a rejected capture to the inbox by file name", () => {
+    expect(inboxPath("Inbox", "Pending/dragon rider idea.md")).toBe(
+      "Inbox/dragon rider idea.md",
+    );
   });
 });
 

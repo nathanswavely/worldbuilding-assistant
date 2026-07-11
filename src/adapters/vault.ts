@@ -11,6 +11,14 @@ export function isInFolder(filePath: string, folder: string): boolean {
   return normalized === "" || filePath.startsWith(`${normalized}/`);
 }
 
+/** Markdown files in a workflow folder, oldest first (capture/analysis order). */
+export function markdownFilesIn(app: App, folder: string): TFile[] {
+  return app.vault
+    .getMarkdownFiles()
+    .filter((file) => isInFolder(file.path, folder))
+    .sort((a, b) => a.stat.ctime - b.stat.ctime);
+}
+
 async function ensureFolder(app: App, folderPath: string): Promise<void> {
   const normalized = normalizePath(folderPath);
   if (normalized === "" || normalized === "/") return;
@@ -18,6 +26,16 @@ async function ensureFolder(app: App, folderPath: string): Promise<void> {
   if (existing instanceof TFolder) return;
   if (existing !== null) throw new Error(`"${normalized}" exists but is not a folder`);
   await app.vault.createFolder(normalized);
+}
+
+/** First free variant of a path, adding a numeric suffix on collision. */
+export function uniqueVaultPath(app: App, path: string): string {
+  const normalized = normalizePath(path);
+  let candidate = normalized;
+  for (let n = 2; app.vault.getAbstractFileByPath(candidate) !== null; n++) {
+    candidate = normalized.replace(/\.md$/, ` ${n}.md`);
+  }
+  return candidate;
 }
 
 export async function readCapture(app: App, file: TFile): Promise<Capture> {
@@ -42,23 +60,19 @@ export async function loadTemplates(
   return templates;
 }
 
-/**
- * Writes a rendered Proposal into Staging. If the path is taken, appends a
- * numeric suffix — Staging is plugin-managed, so collisions are resolved
- * rather than surfaced.
- */
+/** Writes a rendered Proposal into Staging at an exact, pre-computed path. */
 export async function writeProposal(app: App, path: string, content: string): Promise<TFile> {
   const normalized = normalizePath(path);
   await ensureFolder(app, parentFolder(normalized));
-  let candidate = normalized;
-  for (let n = 2; app.vault.getAbstractFileByPath(candidate) !== null; n++) {
-    candidate = normalized.replace(/\.md$/, ` ${n}.md`);
-  }
-  return app.vault.create(candidate, content);
+  return app.vault.create(normalized, content);
 }
 
 /** Moves an approved Proposal to its destination. Fails if the destination is taken. */
-export async function fileProposal(app: App, proposal: TFile, destinationPath: string): Promise<void> {
+export async function fileProposal(
+  app: App,
+  proposal: TFile,
+  destinationPath: string,
+): Promise<void> {
   const normalized = normalizePath(destinationPath);
   if (app.vault.getAbstractFileByPath(normalized) !== null) {
     throw new Error(`A note already exists at "${normalized}"`);
@@ -67,24 +81,25 @@ export async function fileProposal(app: App, proposal: TFile, destinationPath: s
   await app.fileManager.renameFile(proposal, normalized);
 }
 
-/** Moves a resolved Capture out of the Inbox. Returns false if it no longer exists. */
-export async function archiveCapture(
+/**
+ * Moves a Capture between workflow folders (Inbox → Pending → Archive or
+ * back), resolving name collisions with a numeric suffix. Returns the
+ * path it landed at, or null if the capture no longer exists.
+ */
+export async function moveCapture(
   app: App,
   capturePath: string,
-  archivePath: string,
-): Promise<boolean> {
+  destinationPath: string,
+): Promise<string | null> {
   const capture = app.vault.getAbstractFileByPath(normalizePath(capturePath));
-  if (!(capture instanceof TFile)) return false;
-  const normalized = normalizePath(archivePath);
-  if (app.vault.getAbstractFileByPath(normalized) !== null) {
-    throw new Error(`A note already exists at "${normalized}"`);
-  }
-  await ensureFolder(app, parentFolder(normalized));
-  await app.fileManager.renameFile(capture, normalized);
-  return true;
+  if (!(capture instanceof TFile)) return null;
+  const destination = uniqueVaultPath(app, destinationPath);
+  await ensureFolder(app, parentFolder(destination));
+  await app.fileManager.renameFile(capture, destination);
+  return destination;
 }
 
-/** Rejection: the Proposal is deleted (user's trash preference); the Capture stays put. */
+/** Rejection: the Proposal is deleted (user's trash preference). */
 export async function deleteProposal(app: App, proposal: TFile): Promise<void> {
   await app.fileManager.trashFile(proposal);
 }
