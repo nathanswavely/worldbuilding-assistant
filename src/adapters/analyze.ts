@@ -7,6 +7,7 @@ import { renderProposal } from "../core/render";
 import type WorldbuildingAssistantPlugin from "../main";
 import { showError } from "./notices";
 import {
+  buildRegistry,
   deleteProposal,
   loadTemplates,
   markdownFilesIn,
@@ -29,9 +30,11 @@ export async function analyzeCapture(
   const { app, settings } = plugin;
   const capture = await readCapture(app, file);
   const templates = await loadTemplates(app, settings.categories);
+  // Built fresh per capture: the proposed section grows as a batch stages.
+  const registry = buildRegistry(app, settings.categories, settings.stagingFolder);
   const draft = await plugin
     .buildAnalyzer()
-    .analyze(capture, { categories: settings.categories, templates });
+    .analyze(capture, { categories: settings.categories, templates, registry });
 
   // wba-source records where the Capture will live during review.
   const pendingDestination = uniqueVaultPath(

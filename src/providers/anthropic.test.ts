@@ -14,6 +14,10 @@ const CONTEXT: AnalysisContext = {
     { name: "Location", folder: "World/Locations", templatePath: "Templates/Location.md" },
   ],
   templates: { Character: "## Overview\n", Location: "## Overview\n" },
+  registry: {
+    established: { Character: ["Torvald the Blacksmith"] },
+    proposed: ["Emberwing"],
+  },
 };
 
 const VALID_TOOL_INPUT = {
@@ -69,8 +73,16 @@ describe("AnthropicAnalyzer request shape", () => {
     expect(schema.properties.category.enum).toEqual(["Character", "Location"]);
 
     expect(body["system"]).toContain(NO_NEW_FACTS_RULE);
-    const messages = body["messages"] as { role: string; content: string }[];
-    expect(messages[0]!.content).toContain(CAPTURE.content);
+    const messages = body["messages"] as {
+      role: string;
+      content: { type: string; text: string; cache_control?: unknown }[];
+    }[];
+    const [contextBlock, captureBlock] = messages[0]!.content;
+    expect(contextBlock!.text).toContain("[[Torvald the Blacksmith]]");
+    expect(contextBlock!.cache_control).toEqual({ type: "ephemeral" });
+    expect(captureBlock!.text).toContain(CAPTURE.content);
+    expect(captureBlock!.text).toContain("[[Emberwing]]");
+    expect(captureBlock!.cache_control).toBeUndefined();
   });
 });
 

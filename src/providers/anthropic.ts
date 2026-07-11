@@ -10,7 +10,7 @@
  * re-validated by core/schema before anything is rendered.
  */
 import type { Analyzer } from "../core/analyzer";
-import { buildSystemPrompt, buildUserPrompt } from "../core/prompt";
+import { buildCapturePrompt, buildContextPrompt, buildSystemPrompt } from "../core/prompt";
 import { buildProposalInputSchema, validateProposalDraft } from "../core/schema";
 import type { AnalysisContext, Capture, ProposalDraft } from "../core/types";
 
@@ -61,7 +61,21 @@ export class AnthropicAnalyzer implements Analyzer {
         // Forced tool choice requires thinking off; filing is mechanical anyway.
         thinking: { type: "disabled" },
         system: buildSystemPrompt(),
-        messages: [{ role: "user", content: buildUserPrompt(capture, context) }],
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: buildContextPrompt(context),
+                // Categories, templates, and established Registry are
+                // identical across a batch run — cache the shared prefix.
+                cache_control: { type: "ephemeral" },
+              },
+              { type: "text", text: buildCapturePrompt(capture, context) },
+            ],
+          },
+        ],
         tools: [
           {
             name: PROPOSE_FILING_TOOL_NAME,

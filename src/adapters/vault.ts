@@ -4,7 +4,7 @@
  * so links stay intact.
  */
 import { normalizePath, TFile, TFolder, type App } from "obsidian";
-import type { Capture, Category } from "../core/types";
+import type { Capture, Category, Registry } from "../core/types";
 
 export function isInFolder(filePath: string, folder: string): boolean {
   const normalized = normalizePath(folder);
@@ -17,6 +17,26 @@ export function markdownFilesIn(app: App, folder: string): TFile[] {
     .getMarkdownFiles()
     .filter((file) => isInFolder(file.path, folder))
     .sort((a, b) => a.stat.ctime - b.stat.ctime);
+}
+
+/**
+ * The Registry (ADR-0004): names only, never content. Established = every
+ * markdown file under each Category's folder (recursively — location is
+ * identity, however the note got there). Proposed = Staging basenames.
+ * Sorted for a stable prompt prefix.
+ */
+export function buildRegistry(app: App, categories: Category[], stagingFolder: string): Registry {
+  const established: Record<string, string[]> = {};
+  for (const category of categories) {
+    const names = markdownFilesIn(app, category.folder)
+      .map((file) => file.basename)
+      .sort();
+    if (names.length > 0) established[category.name] = names;
+  }
+  const proposed = markdownFilesIn(app, stagingFolder)
+    .map((file) => file.basename)
+    .sort();
+  return { established, proposed };
 }
 
 async function ensureFolder(app: App, folderPath: string): Promise<void> {

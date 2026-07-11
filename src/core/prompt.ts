@@ -2,8 +2,14 @@
  * Builds the analysis prompts. The AI performs Classification (pick a
  * Category), Filing metadata (title, tags), and Development (restructure
  * into the Template) in one shot, returning structured JSON (ADR-0001).
+ *
+ * The prompt is split into a context part (categories, templates,
+ * established Registry — stable across a batch run, cacheable) and a
+ * capture part (proposed Registry names + the Capture — changes every
+ * request). Providers send them as separate blocks so the stable prefix
+ * can carry a prompt-cache breakpoint.
  */
-import type { AnalysisContext, Capture } from "./types";
+import type { AnalysisContext, Capture, Registry } from "./types";
 
 /**
  * The hard rule from CONTEXT.md. Kept as an exported constant so a test
@@ -14,6 +20,21 @@ export const NO_NEW_FACTS_RULE =
   "Light-touch editing (grammar, clarity, reorganization) is allowed, but you must never " +
   "invent names, numbers, events, relationships, or any other lore. Where the capture " +
   "leaves a gap, write a development question — never an answer.";
+
+/**
+ * The linking rules from ADR-0004: Registry names may be linked, never
+ * treated as knowledge; capture-named entities become Placeholders;
+ * uncertain identity becomes a question.
+ */
+export const LINKING_RULES =
+  "LINKING: The registry lists the names of notes that already exist (established, by " +
+  "category) or are proposed and awaiting review (provisional). When the capture refers " +
+  "to one, write the reference as a wikilink: [[Name]]. You know only these names, never " +
+  "their contents — do not state anything about them beyond what the capture says. When " +
+  "the capture gives a proper name to an entity that appears in no list, link it as a " +
+  "placeholder using the capture's own name for it — only for genuine names, never for " +
+  "generic descriptions. If you are unsure whether a mention refers to an existing note, " +
+  "do not link it; raise the identity as a development question instead.";
 
 export function buildSystemPrompt(): string {
   return [
@@ -29,11 +50,17 @@ export function buildSystemPrompt(): string {
       "content empty if the capture says nothing about it.",
     "4. List development questions for the gaps the capture leaves open.",
     "",
+    LINKING_RULES,
+    "",
     NO_NEW_FACTS_RULE,
   ].join("\n");
 }
 
-export function buildUserPrompt(capture: Capture, context: AnalysisContext): string {
+/**
+ * The stable part of the user prompt: categories, templates, and the
+ * established Registry. Identical across a batch run — cacheable.
+ */
+export function buildContextPrompt(context: AnalysisContext): string {
   const categoryBlocks = context.categories.map((category) => {
     const template = context.templates[category.name] ?? "";
     return [
@@ -45,15 +72,41 @@ export function buildUserPrompt(capture: Capture, context: AnalysisContext): str
     ].join("\n");
   });
 
-  return [
-    "## Available categories",
-    "",
-    categoryBlocks.join("\n\n"),
-    "",
-    "## Captured note",
-    "",
-    "```markdown",
-    capture.content.trim(),
-    "```",
-  ].join("\n");
+  const parts = ["## Available categories", "", categoryBlocks.join("\n\n")];
+
+  const established = renderEstablished(context.registry);
+  if (established !== "") {
+    parts.push("", "## Registry — established notes", "", established);
+  }
+
+  return parts.join("\n");
+}
+
+/**
+ * The volatile part of the user prompt: proposed Registry names (they
+ * grow as a batch stages Proposals) and the Capture itself.
+ */
+export function buildCapturePrompt(capture: Capture, context: AnalysisContext): string {
+  const parts: string[] = [];
+
+  if (context.registry.proposed.length > 0) {
+    parts.push(
+      "## Registry — proposed notes (awaiting review, provisional)",
+      "",
+      context.registry.proposed.map((name) => `- [[${name}]]`).join("\n"),
+      "",
+    );
+  }
+
+  parts.push("## Captured note", "", "```markdown", capture.content.trim(), "```");
+  return parts.join("\n");
+}
+
+function renderEstablished(registry: Registry): string {
+  const sections: string[] = [];
+  for (const [categoryName, names] of Object.entries(registry.established)) {
+    if (names.length === 0) continue;
+    sections.push(`### ${categoryName}\n${names.map((name) => `- [[${name}]]`).join("\n")}`);
+  }
+  return sections.join("\n\n");
 }

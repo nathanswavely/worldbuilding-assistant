@@ -19,11 +19,24 @@ export interface Category {
   templatePath: string;
 }
 
+/**
+ * The names the AI may link during analysis — names only, never content
+ * (ADR-0004). The Registry tells the AI what exists or is proposed; only
+ * the Capture tells it what's true.
+ */
+export interface Registry {
+  /** Established note names, keyed by Category name. */
+  established: Record<string, string[]>;
+  /** Names of Proposals awaiting review — provisional. */
+  proposed: string[];
+}
+
 /** Everything the AI needs besides the Capture itself. */
 export interface AnalysisContext {
   categories: Category[];
   /** Template file content keyed by Category name. */
   templates: Record<string, string>;
+  registry: Registry;
 }
 
 /** One developed body section of a Proposal, following the Category's Template. */
