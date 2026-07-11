@@ -31,7 +31,9 @@ system prompt carries it — keep both intact.
 ## Rules
 
 - API keys go through `app.secretStorage` (src/adapters/secrets.ts) — never
-  into settings/data.json.
+  into settings/data.json. Secret storage is **per-vault**: each vault needs
+  its own one-time key entry via the settings picker; secrets created in one
+  vault are not visible from another.
 - Small files, one concern each. No god files.
 - Tests: `npm test` (vitest). Mock the API client; no network in tests.
 - Typecheck: `npm run typecheck`. Build: `npm run build`.
