@@ -5,7 +5,7 @@ An Obsidian plugin that uses an LLM to non-creatively organize worldbuilding not
 ## Language
 
 **Capture**:
-A raw, unstructured note written by the creator containing one or more worldbuilding ideas. Any markdown file in the Inbox is a Capture — location is identity, no marker required. Lives in the Inbox until every Proposal derived from it is resolved, then moves to the Archive (outside the Inbox). A Capture yields zero or more Proposals: the AI may split a multi-idea Capture, or decline to classify it (the Capture stays in the Inbox marked needs-attention with the AI's reason).
+A raw, unstructured note written by the creator containing one or more worldbuilding ideas. Any markdown file in the Inbox or Pending is a Capture — location is identity, no marker required, and its content is never modified by the plugin. Lives in the Inbox until analyzed, waits in Pending while its Proposals are in Staging, and moves to the Archive once every Proposal is resolved. A Capture yields zero or more Proposals: the AI may split a multi-idea Capture, or decline to classify it (the Capture stays in the Inbox marked needs-attention with the AI's reason).
 _Avoid_: Quick note, unprocessed note, input note
 
 **Classification**:
@@ -18,7 +18,11 @@ The stage that determines a Capture's destination folder, filename, and tags.
 The stage that restructures a Capture's content into its Category's Template and adds development questions for gaps. Hard rule: no new facts — light-touch editing (grammar, clarity, reorganization) is allowed, but every fact in a Proposal must be traceable to the Capture. Gaps become questions, never answers.
 
 **Inbox**:
-The vault folder where the creator drops Captures. Frictionless by design: dropping a markdown file here is the only act of capture.
+The vault folder where the creator drops Captures. Frictionless by design: dropping a markdown file here is the only act of capture. The Inbox is the to-do list — a file here means "not yet analyzed."
+
+**Pending**:
+The vault folder where Captures wait, unmodified, while their Proposals are in Staging. Rejection returns a Capture from Pending to the Inbox; approval of its last unresolved Proposal archives it. A Proposal reflects its Capture as it was at analysis time — editing a Pending Capture makes the Proposal stale, and re-analysis is the remedy.
+_Avoid_: Processing, in review, analyzed
 
 **Archive**:
 The vault folder (outside the Inbox) where Captures move once all their Proposals are resolved.
@@ -28,7 +32,7 @@ _Avoid_: Processed folder
 The AI's suggested outcome for a Capture — a real markdown file in the Staging folder containing the fully-rendered candidate note plus frontmatter recording its Category and source Capture. Reviewed and edited in the Obsidian editor. Nothing reaches its final destination, and the Capture is never archived, until the Proposal is approved.
 
 **Approval**:
-The creator's act of accepting a Proposal: the Proposal moves to its Category's folder and the source Capture is archived. Rejection deletes the Proposal and leaves the Capture in the Inbox.
+The creator's act of accepting a Proposal: the Proposal moves to its Category's folder and the source Capture is archived. Rejection deletes the Proposal and returns the Capture from Pending to the Inbox.
 
 **Staging**:
 The vault folder where Proposals await review. The only folder the plugin writes to without creator action.
@@ -46,6 +50,6 @@ A markdown file defining the section structure for one Category. Owned by the cr
 ## Example dialogue
 
 > **Dev:** So when a Capture is processed, the file gets moved?
-> **Expert:** No — processing only produces a Proposal. The Capture stays in the Inbox untouched until the creator approves the Proposal. Approval is what writes the organized file and archives the Capture.
+> **Expert:** Analysis moves it to Pending — content untouched, just relocated so the Inbox stays a clean to-do list. Nothing reaches its final destination until the creator approves the Proposal; approval files the organized note and archives the Capture, while rejection deletes the Proposal and puts the Capture back in the Inbox.
 > **Dev:** And if the AI thinks a Capture is a Character but the creator disagrees?
 > **Expert:** The Proposal is editable at review — the creator can change the Category, which re-runs Development against the right Template.
