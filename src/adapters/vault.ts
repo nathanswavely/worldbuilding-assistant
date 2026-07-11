@@ -93,6 +93,7 @@ export async function moveCapture(
 ): Promise<string | null> {
   const capture = app.vault.getAbstractFileByPath(normalizePath(capturePath));
   if (!(capture instanceof TFile)) return null;
+  if (capture.path === normalizePath(destinationPath)) return capture.path;
   const destination = uniqueVaultPath(app, destinationPath);
   await ensureFolder(app, parentFolder(destination));
   await app.fileManager.renameFile(capture, destination);
