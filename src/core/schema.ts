@@ -30,7 +30,9 @@ export function buildProposalInputSchema(categoryNames: string[]): Record<string
         description:
           "The note's content restructured into the category template's sections, " +
           "keeping every template heading in order. Empty content for sections the " +
-          "capture says nothing about.",
+          "capture says nothing about. Wrap every proper name in [[wikilinks]] per " +
+          "the linking rules — registry names exactly as listed, capture-coined " +
+          "names verbatim.",
         items: {
           type: "object",
           properties: {

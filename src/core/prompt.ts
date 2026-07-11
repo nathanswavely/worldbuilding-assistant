@@ -26,15 +26,23 @@ export const NO_NEW_FACTS_RULE =
  * treated as knowledge; capture-named entities become Placeholders;
  * uncertain identity becomes a question.
  */
-export const LINKING_RULES =
-  "LINKING: The registry lists the names of notes that already exist (established, by " +
-  "category) or are proposed and awaiting review (provisional). When the capture refers " +
-  "to one, write the reference as a wikilink: [[Name]]. You know only these names, never " +
-  "their contents — do not state anything about them beyond what the capture says. When " +
-  "the capture gives a proper name to an entity that appears in no list, link it as a " +
-  "placeholder using the capture's own name for it — only for genuine names, never for " +
-  "generic descriptions. If you are unsure whether a mention refers to an existing note, " +
-  "do not link it; raise the identity as a development question instead.";
+export const LINKING_RULES = [
+  "LINKING RULES — apply these to every proper name in the capture:",
+  "1. If the name matches an established or proposed registry entry, write it as a " +
+    "wikilink using the registry's exact name: [[Name]].",
+  "2. If the capture coins a proper name that matches no registry entry — a person, " +
+    "place, thing, group, or event the creator has named — link it anyway, verbatim: " +
+    "[[Name]]. These unresolved links are wanted; they mark notes that should exist " +
+    "someday.",
+  "3. Generic descriptions ('the valley towns', 'an old battle') are not names — " +
+    "leave them unlinked.",
+  "4. If you cannot tell whether a mention is the same entity as a registry entry, " +
+    "do not link it; raise the identity as a development question instead.",
+  "5. You know only the registry's names, never the contents of those notes — do not " +
+    "state anything about them beyond what the capture says.",
+  "Every proper name the capture introduces must end up wikilinked or raised as a " +
+    "development question — never left bare.",
+].join("\n");
 
 export function buildSystemPrompt(): string {
   return [
@@ -98,7 +106,15 @@ export function buildCapturePrompt(capture: Capture, context: AnalysisContext): 
     );
   }
 
-  parts.push("## Captured note", "", "```markdown", capture.content.trim(), "```");
+  parts.push(
+    "## Captured note",
+    "",
+    "```markdown",
+    capture.content.trim(),
+    "```",
+    "",
+    "Apply the linking rules to every proper name in the capture above.",
+  );
   return parts.join("\n");
 }
 

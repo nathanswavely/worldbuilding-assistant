@@ -45,8 +45,13 @@ describe("buildSystemPrompt", () => {
     expect(buildSystemPrompt()).toContain(LINKING_RULES);
   });
 
+  it("requires placeholders for capture-coined names and full coverage", () => {
+    expect(LINKING_RULES).toContain("matches no registry entry");
+    expect(LINKING_RULES).toContain("never left bare");
+  });
+
   it("forbids treating registry names as knowledge and uncertain links", () => {
-    expect(LINKING_RULES).toContain("never for generic descriptions");
+    expect(LINKING_RULES).toContain("never the contents");
     expect(LINKING_RULES.toLowerCase()).toContain("do not link");
   });
 
