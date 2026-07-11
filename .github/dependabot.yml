@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Dev-only dependency tree (the plugin bundle ships zero third-party
+    # code), so grouped minor/patch bumps keep noise down.
+    groups:
+      dev-dependencies:
+        update-types: ["minor", "patch"]
