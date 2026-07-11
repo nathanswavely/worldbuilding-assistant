@@ -1,6 +1,6 @@
 {
   "name": "worldbuilding-assistant",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Obsidian plugin that non-creatively organizes worldbuilding notes: classifies Captures, proposes filing, restructures into Templates without inventing lore.",
   "main": "main.js",
   "type": "module",
