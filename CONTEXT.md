@@ -43,9 +43,18 @@ A creator-defined kind of worldbuilding entity (e.g. Character, Location, Item, 
 **Template**:
 A markdown file defining the section structure for one Category. Owned by the creator; the plugin ships defaults but never overwrites edits.
 
+**Registry**:
+The names the AI may link during analysis: established notes grouped by Category, plus the names of Proposals awaiting review (marked provisional). Names only, never content — the Registry tells the AI what exists or is proposed; only the Capture tells it what's true.
+_Avoid_: Dictionary, index, memory, roster
+
+**Placeholder**:
+A wikilink in a Proposal to an entity that has no note yet — Obsidian's unresolved link, marking worldbuilding that should exist someday. The AI may create one only for an entity the Capture itself names, using the Capture's own name for it. Gaps become questions; named references become Placeholders; uncertain identity becomes a question, never a link.
+_Avoid_: Dangling link, broken link
+
 ## Flagged ambiguities
 
 - "Process" in v1 meant the entire end-to-end pipeline including the write. In v2 the pipeline pauses at the Proposal; prefer naming the specific stage (Classification, Filing, Development) or "review" for the human step.
+- A Capture that is *about* an existing entity (new facts for a note that already exists) has no designed flow yet: analysis proposes a new note and may link the existing one, and the overlap is caught at review. Merging or updating existing notes is deliberately undesigned — do not improvise it.
 
 ## Example dialogue
 
@@ -53,3 +62,5 @@ A markdown file defining the section structure for one Category. Owned by the cr
 > **Expert:** Analysis moves it to Pending — content untouched, just relocated so the Inbox stays a clean to-do list. Nothing reaches its final destination until the creator approves the Proposal; approval files the organized note and archives the Capture, while rejection deletes the Proposal and puts the Capture back in the Inbox.
 > **Dev:** And if the AI thinks a Capture is a Character but the creator disagrees?
 > **Expert:** The Proposal is editable at review — the creator can change the Category, which re-runs Development against the right Template.
+> **Dev:** What if a capture mentions a character who already has a note?
+> **Expert:** The Registry lets analysis link the mention by name — but the AI never sees the existing note's content, so no facts can leak across notes. If the capture names something with no note at all, the link becomes a Placeholder; if the AI can't tell whether two names are the same entity, that's a development question, not a link.
