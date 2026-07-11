@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Check manifest/versions/package version sync
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          MANIFEST=$(node -p "require('./manifest.json').version")
+          MIN_APP=$(node -p "require('./manifest.json').minAppVersion")
+          MAPPED=$(node -p "require('./versions.json')[require('./manifest.json').version] ?? ''")
+          test "$PKG" = "$MANIFEST" || { echo "package.json ($PKG) != manifest.json ($MANIFEST)"; exit 1; }
+          test "$MAPPED" = "$MIN_APP" || { echo "versions.json entry for $MANIFEST ($MAPPED) != minAppVersion ($MIN_APP)"; exit 1; }
